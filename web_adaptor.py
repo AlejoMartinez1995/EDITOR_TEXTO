@@ -2,10 +2,11 @@
 Adaptador Genérico de Escritorio a Web Real (web_adaptor.py)
 Analiza dinámicamente tu archivo de Tkinter y expone sus funciones en la Web.
 '''
-from flask import Flask, render_template_string, request, jsonify
+from flask import Flask, render_template_string, request, jsonify, send_file
 import importlib
 import inspect
 import os
+import io
 
 app = Flask(__name__)
 
@@ -106,16 +107,22 @@ def ejecutar_api():
     accion = data.get('accion')
     contenido = data.get('contenido')
 
-    # Acá es donde el adaptador traduce la acción de la web a tu proyecto
-    if NOMBRE_PROYECTO in ['editor_texto', 'EDITOR_TEXTO']:
-        if accion == 'guardar':
-            # Simula el comportamiento de guardado devolviendo el estado exitoso
-            return jsonify({
-                "mensaje": "¡Archivo procesado con éxito en el servidor web!",
-                "contenido_actualizado": contenido
-            })
+    # Si el usuario hace clic en el botón de procesar/guardar
+    if contenido:
+        # 1. Creamos un archivo de texto en la memoria del servidor
+        buffer_texto = io.BytesIO()
+        buffer_texto.write(contenido.encode('utf-8'))
+        buffer_texto.seek(0)
+        
+        # 2. Se lo enviamos al navegador para que se descargue automáticamente
+        return send_file(
+            buffer_texto,
+            mimetype='text/plain',
+            as_attachment=True,
+            download_name='archivo_guardado.txt'
+        )
             
-    return jsonify({"mensaje": "Acción ejecutada correctamente."})
+    return jsonify({"mensaje": "El campo de texto está vacío."}), 400
 
 if __name__ == '__main__':
     app.run(debug=True)
