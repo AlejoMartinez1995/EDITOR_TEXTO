@@ -66,32 +66,40 @@ HTML_DINAMICO = '''
     </div>
 
     <script>
-        function ejecutarAccion(accion) {
-            const texto = document.getElementById('campo-texto').value;
-            const statusDiv = document.getElementById('status-msg');
-            
-            if (accion === 'limpiar') {
-                document.getElementById('campo-texto').value = "";
-                statusDiv.innerText = "Pantalla limpia";
-                return;
-            }
+function ejecutarAccion(accion) {
+    const texto = document.getElementById('campo-texto').value;
+    const statusDiv = document.getElementById('status-msg');
+    
+    if (!texto) {
+        statusDiv.innerText = "Escribí algo antes de procesar.";
+        return;
+    }
 
-            statusDiv.innerText = "Procesando...";
+    statusDiv.innerText = "Descargando archivo...";
 
-            fetch('/api/ejecutar', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ accion: accion, contenido: texto })
-            })
-            .then(res => res.json())
-            .then(data => {
-                statusDiv.innerText = data.mensaje;
-                if (data.contenido_actualizado) {
-                    document.getElementById('campo-texto').value = data.contenido_actualizado;
-                }
-            })
-            .catch(err => { statusDiv.innerText = "Error en el servidor."; });
-        }
+    // Hacemos la petición para descargar el archivo directamente
+    fetch('/api/ejecutar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ accion: accion, contenido: texto })
+    })
+    .then(res => {
+        if (res.ok) return res.blob(); // Convertimos la respuesta en un archivo binario (blob)
+        throw new Error("Error en el servidor");
+    })
+    .then(blob => {
+        // Truco en JS para forzar la descarga en el navegador del cliente
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'archivo_guardado.txt';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        statusDiv.innerText = "¡Archivo descargado con éxito!";
+    })
+    .catch(err => { statusDiv.innerText = "Error al intentar guardar el archivo."; });
+}
     </script>
 </body>
 </html>
