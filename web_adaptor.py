@@ -1,6 +1,5 @@
 '''
 Adaptador Genérico de Escritorio a Web Real (web_adaptor.py)
-Analiza dinámicamente tu archivo de Tkinter y expone sus funciones en la Web.
 '''
 from flask import Flask, render_template_string, request, jsonify, send_file
 import importlib
