@@ -6,12 +6,17 @@ import importlib
 import inspect
 import os
 import io
+import sys
 
 app = Flask(__name__)
 
 # 1. DETECTAR AUTOMÁTICAMENTE EL ARCHIVO DEL PROYECTO
-# Busca cualquier archivo .py que no sea este mismo adaptador
-archivos_py = [f[:-3] for f in os.listdir('.') if f.endswith('.py') and f != 'web_adaptor']
+# Busca cualquier archivo .py en el directorio de este adaptador
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+if BASE_DIR not in sys.path:
+    sys.path.insert(0, BASE_DIR)
+
+archivos_py = [f[:-3] for f in os.listdir(BASE_DIR) if f.endswith('.py') and f != 'web_adaptor']
 NOMBRE_PROYECTO = archivos_py[0] if archivos_py else "editor"
 
 componentes_web = []
@@ -27,35 +32,178 @@ try:
 except Exception as e:
     print(f"Error al cargar el módulo original: {e}")
 
-# 2. INTERFAZ WEB ADAPTATIVA
-HTML_DINAMICO = '''
+# 2. INTERFAZ WEB ADAPTATIVA PREMIUM
+HTML_DINAMICO = r'''
 <!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Entorno Web: {{ nombre_proyecto }}</title>
+    <link rel="icon" href="/static/favicon.ico?v=2" type="image/x-icon">
+    <title>Editor de Texto Premium - {{ nombre_proyecto }}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
     <style>
-        body { font-family: 'Segoe UI', sans-serif; text-align: center; margin-top: 40px; background-color: #f4f7f6; color: #333; }
-        .contenedor { background: white; padding: 30px; display: inline-block; border-radius: 8px; box-shadow: 0px 4px 12px rgba(0,0,0,0.1); width: 90%; max-width: 600px; }
-        h2 { color: #028090; text-transform: uppercase; margin-bottom: 25px; }
-        textarea { width: 100%; height: 200px; padding: 12px; margin-bottom: 20px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; resize: vertical; font-size: 14px; }
-        .btn-group { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
-        button { padding: 12px 20px; background-color: #00a896; color: white; border: none; border-radius: 4px; font-size: 15px; cursor: pointer; font-weight: bold; min-width: 120px; }
-        button:hover { background-color: #028090; }
-        .status { margin-top: 20px; font-weight: bold; color: #2a9d8f; }
+        :root {
+            --bg-color: #0b0f19;
+            --card-bg: rgba(17, 25, 40, 0.75);
+            --border-color: rgba(255, 255, 255, 0.125);
+            --primary-color: #00f2fe;
+            --primary-hover: #4facfe;
+            --text-color: #f3f4f6;
+            --text-secondary: #9ca3af;
+            --danger-color: #ef4444;
+        }
+        
+        body { 
+            font-family: 'Outfit', sans-serif; 
+            background: radial-gradient(circle at 50% 50%, #111827 0%, #030712 100%);
+            color: var(--text-color);
+            margin: 0;
+            padding: 40px 20px;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-sizing: border-box;
+        }
+
+        .contenedor { 
+            background: var(--card-bg);
+            backdrop-filter: blur(16px) saturate(180%);
+            -webkit-backdrop-filter: blur(16px) saturate(180%);
+            border: 1px solid var(--border-color);
+            padding: 40px; 
+            border-radius: 16px; 
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+            width: 100%; 
+            max-width: 750px; 
+        }
+
+        h2 { 
+            font-size: 2.2rem;
+            font-weight: 700;
+            margin-top: 0;
+            margin-bottom: 8px;
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--primary-hover) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .sub {
+            color: var(--text-secondary);
+            margin-bottom: 25px;
+            font-size: 1rem;
+        }
+
+        .editor-container {
+            position: relative;
+            margin-bottom: 20px;
+        }
+
+        textarea { 
+            width: 100%; 
+            height: 300px; 
+            padding: 18px; 
+            background: rgba(10, 15, 26, 0.8);
+            color: #50fa7b; /* Estilo terminal hacker verde suave */
+            font-family: 'Fira Code', monospace;
+            border: 1px solid var(--border-color); 
+            border-radius: 8px; 
+            box-sizing: border-box; 
+            resize: vertical; 
+            font-size: 14px; 
+            line-height: 1.6;
+            outline: none;
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+
+        textarea:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 15px rgba(0, 242, 254, 0.25);
+        }
+
+        .bar-info {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-top: -15px;
+            margin-bottom: 20px;
+            padding: 0 5px;
+        }
+
+        .btn-group { 
+            display: flex; 
+            gap: 15px; 
+            justify-content: center; 
+            flex-wrap: wrap; 
+        }
+
+        button { 
+            padding: 12px 28px; 
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--primary-hover) 100%); 
+            color: #040814; 
+            border: none; 
+            border-radius: 8px; 
+            font-size: 15px; 
+            cursor: pointer; 
+            font-weight: 700; 
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0, 242, 254, 0.2);
+        }
+
+        button:hover { 
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 242, 254, 0.4);
+            filter: brightness(1.1);
+        }
+
+        button.btn-clear {
+            background: linear-gradient(135deg, #374151 0%, #1f2937 100%);
+            color: var(--text-color);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--border-color);
+        }
+
+        button.btn-clear:hover {
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+            background: linear-gradient(135deg, #4b5563 0%, #374151 100%);
+        }
+
+        .status { 
+            margin-top: 25px; 
+            font-weight: 600; 
+            color: #10b981; 
+            min-height: 20px;
+            font-size: 0.95rem;
+            transition: color 0.3s;
+        }
+
+        .status.error {
+            color: var(--danger-color);
+        }
     </style>
 </head>
 <body>
     <div class="contenedor">
-        <h2>{{ nombre_proyecto.replace('_', ' ') }}</h2>
+        <h2>{{ nombre_proyecto.replace('_', ' ') }} Premium</h2>
+        <div class="sub">Un entorno minimalista y fluido para redactar y guardar tus ideas.</div>
         
-        <textarea id="campo-texto" placeholder="Escribí o cargá tu texto acá..."></textarea>
+        <div class="editor-container">
+            <textarea id="campo-texto" placeholder="Comenzá a escribir o pegá tu texto acá..." oninput="actualizarEstadisticas()"></textarea>
+        </div>
+        
+        <div class="bar-info">
+            <span id="char-count">Caracteres: 0</span>
+            <span id="word-count">Palabras: 0</span>
+        </div>
         
         <div class="btn-group">
-            {% if nombre_proyecto == "editor_texto" or nombre_proyecto == "EDITOR_TEXTO" %}
+            {% if nombre_proyecto == "editor" or nombre_proyecto == "editor_texto" or nombre_proyecto == "EDITOR_TEXTO" %}
                 <button onclick="ejecutarAccion('guardar')">Guardar Archivo</button>
-                <button onclick="ejecutarAccion('limpiar')">Limpiar Pantalla</button>
+                <button class="btn-clear" onclick="ejecutarAccion('limpiar')">Limpiar Pantalla</button>
             {% else %}
                 <button onclick="ejecutarAccion('procesar')">Procesar Lógica</button>
             {% endif %}
@@ -65,40 +213,64 @@ HTML_DINAMICO = '''
     </div>
 
     <script>
-function ejecutarAccion(accion) {
-    const texto = document.getElementById('campo-texto').value;
-    const statusDiv = document.getElementById('status-msg');
-    
-    if (!texto) {
-        statusDiv.innerText = "Escribí algo antes de procesar.";
-        return;
-    }
+        function actualizarEstadisticas() {
+            const texto = document.getElementById('campo-texto').value;
+            const charCount = texto.length;
+            const wordCount = texto.trim() === "" ? 0 : texto.trim().split(/\s+/).length;
+            
+            document.getElementById('char-count').innerText = `Caracteres: ${charCount}`;
+            document.getElementById('word-count').innerText = `Palabras: ${wordCount}`;
+        }
 
-    statusDiv.innerText = "Descargando archivo...";
+        function ejecutarAccion(accion) {
+            const campo = document.getElementById('campo-texto');
+            const texto = campo.value;
+            const statusDiv = document.getElementById('status-msg');
+            
+            if (accion === 'limpiar') {
+                campo.value = '';
+                actualizarEstadisticas();
+                statusDiv.className = "status";
+                statusDiv.innerText = "Pantalla limpiada con éxito.";
+                setTimeout(() => { statusDiv.innerText = ""; }, 3000);
+                return;
+            }
 
-    // Hacemos la petición para descargar el archivo directamente
-    fetch('/api/ejecutar', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ accion: accion, contenido: texto })
-    })
-    .then(res => {
-        if (res.ok) return res.blob(); // Convertimos la respuesta en un archivo binario (blob)
-        throw new Error("Error en el servidor");
-    })
-    .then(blob => {
-        // Truco en JS para forzar la descarga en el navegador del cliente
-        const url = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'archivo_guardado.txt';
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        statusDiv.innerText = "¡Archivo descargado con éxito!";
-    })
-    .catch(err => { statusDiv.innerText = "Error al intentar guardar el archivo."; });
-}
+            if (!texto) {
+                statusDiv.className = "status error";
+                statusDiv.innerText = "Escribí algo antes de guardar.";
+                return;
+            }
+
+            statusDiv.className = "status";
+            statusDiv.innerText = "Descargando archivo...";
+
+            fetch('/api/ejecutar', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ accion: accion, contenido: texto })
+            })
+            .then(res => {
+                if (res.ok) return res.blob();
+                throw new Error("Error en el servidor");
+            })
+            .then(blob => {
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'archivo_guardado.txt';
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                statusDiv.className = "status";
+                statusDiv.innerText = "¡Archivo descargado con éxito!";
+                setTimeout(() => { statusDiv.innerText = ""; }, 4000);
+            })
+            .catch(err => { 
+                statusDiv.className = "status error";
+                statusDiv.innerText = "Error al intentar guardar el archivo."; 
+            });
+        }
     </script>
 </body>
 </html>
@@ -114,14 +286,12 @@ def ejecutar_api():
     accion = data.get('accion')
     contenido = data.get('contenido')
 
-    # Si el usuario hace clic en el botón de procesar/guardar
     if contenido:
-        # 1. Creamos un archivo de texto en la memoria del servidor
+        # Creamos un archivo de texto en la memoria del servidor
         buffer_texto = io.BytesIO()
         buffer_texto.write(contenido.encode('utf-8'))
         buffer_texto.seek(0)
         
-        # 2. Se lo enviamos al navegador para que se descargue automáticamente
         return send_file(
             buffer_texto,
             mimetype='text/plain',
@@ -133,3 +303,4 @@ def ejecutar_api():
 
 if __name__ == '__main__':
     app.run(debug=True)
+
